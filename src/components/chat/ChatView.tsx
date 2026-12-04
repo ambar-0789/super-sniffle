@@ -25,19 +25,38 @@ export function ChatView() {
     overscan: 20,
   });
 
+  const hasSearch = Boolean(searchQuery || searchSender);
+
+  const findFirstMatchIndex = () => {
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index];
+      if (item.type !== 'message' || !item.msg) continue;
+
+      const matchesQuery = !searchQuery || item.msg.content.toLowerCase().includes(searchQuery.toLowerCase()) || item.msg.sender.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesSender = !searchSender || item.msg.sender === searchSender;
+
+      if (matchesQuery && matchesSender) {
+        return index;
+      }
+    }
+
+    return -1;
+  };
+
   // Scroll to bottom on load
   useEffect(() => {
-    if (items.length > 0) {
+    if (!hasSearch && items.length > 0) {
       virtualizer.scrollToIndex(items.length - 1, { align: 'end' });
     }
-  }, [conversation.messages.length]);
+  }, [hasSearch, items.length, virtualizer]);
 
   // Scroll to search result
   useEffect(() => {
-    if (searchQuery || searchSender) {
-      virtualizer.scrollToIndex(0, { align: 'start' });
+    if (hasSearch) {
+      const targetIndex = findFirstMatchIndex();
+      virtualizer.scrollToIndex(targetIndex >= 0 ? targetIndex : 0, { align: 'start' });
     }
-  }, [searchQuery, searchSender]);
+  }, [hasSearch, searchQuery, searchSender, items, virtualizer]);
 
   const title = conversation.title ?? conversation.participants.join(' & ');
 
